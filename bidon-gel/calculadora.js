@@ -142,7 +142,7 @@
     return '<p class="calc-pregunta">Empieza eligiendo qué vas a preparar</p>' +
       '<div class="calc-prep" role="group" aria-label="Qué quieres preparar">' +
       tarjeta('bidon', ICONO_BIDON, 'Bidón', 'Bebida con hidratos y sales.') +
-      tarjeta('gel', ICONO_GEL, 'Gel casero', 'Mezcla concentrada en un softflask, en tomas pequeñas con agua.') + '</div>' +
+      tarjeta('gel', ICONO_GEL, 'Gel casero', 'Mezcla concentrada en un softflask.') + '</div>' +
       htmlBidon() + htmlGel();
   }
 

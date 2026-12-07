@@ -1094,7 +1094,7 @@ li { margin-bottom: 4px; }
 }
 .verduras-boton:hover { background: var(--primario-oscuro); }
 .verduras-boton:focus-visible, .verdura-cerrar:focus-visible,
-.verduras-ayuda > summary:focus-visible {
+.verduras-ayuda > summary:focus-visible, .ayuda-plegable > summary:focus-visible {
   outline: 2px solid var(--primario);
   outline-offset: 3px;
 }
@@ -1118,9 +1118,10 @@ li { margin-bottom: 4px; }
 }
 .verdura-nombre { display: block; padding: 10px 8px; font-weight: 600; text-align: center; }
 .verduras-catalogo { margin: 16px 0 24px; }
-.verduras-ayuda { margin: 24px 0; border-block: 1px solid var(--filete); }
-.verduras-ayuda > summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-weight: 600; }
-.verduras-ayuda-cuerpo { padding: 4px 0 12px; }
+/* Desplegable de ayuda: «Cómo adaptar estas ideas» (verduras) y «¿Cómo usar esta calculadora?». */
+.verduras-ayuda, .ayuda-plegable { margin: 24px 0; border-block: 1px solid var(--filete); }
+.verduras-ayuda > summary, .ayuda-plegable > summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-weight: 600; }
+.verduras-ayuda-cuerpo, .ayuda-plegable-cuerpo { padding: 4px 0 12px; }
 .verduras-ayuda-cuerpo ul { padding-left: 22px; }
 .verduras-tarjetas {
   display: grid;
@@ -1247,9 +1248,9 @@ li { margin-bottom: 4px; }
   body:has(.verdura-dialogo[open]) { overflow: visible !important; }
   .verdura-nombre { display: none; }
   .verduras-boton { padding: 0; min-height: 0; border: 0; background: none; color: var(--tinta); }
-  .verduras-ayuda { border: 0; }
-  .verduras-ayuda > summary { min-height: 0; padding: 0 0 6pt; font-family: "Archivo Narrow", Inter, sans-serif; font-size: 15pt; }
-  .verduras-ayuda-cuerpo { padding: 0; }
+  .verduras-ayuda, .ayuda-plegable { border: 0; }
+  .verduras-ayuda > summary, .ayuda-plegable > summary { min-height: 0; padding: 0 0 6pt; font-family: "Archivo Narrow", Inter, sans-serif; font-size: 15pt; }
+  .verduras-ayuda-cuerpo, .ayuda-plegable-cuerpo { padding: 0; }
   .verduras-tarjetas { display: block; margin: 12pt 0 18pt; }
   .verdura-card, .verdura-card:focus-within { margin: 0 0 12pt; border-radius: 0; break-inside: avoid; outline: none; }
   .verdura-foto { height: 28mm; aspect-ratio: auto; }

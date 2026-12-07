@@ -84,7 +84,7 @@
   let estadoImpresion = null;
   window.addEventListener("beforeprint", () => {
     if (estadoImpresion) return;
-    estadoImpresion = Array.from(document.querySelectorAll("details.verdura-card, details.verduras-ayuda"),
+    estadoImpresion = Array.from(document.querySelectorAll("details.verdura-card, details.verduras-ayuda, details.ayuda-plegable"),
       (tarjeta) => [tarjeta, tarjeta.open]);
     estadoImpresion.forEach(([tarjeta]) => { tarjeta.open = true; });
   });

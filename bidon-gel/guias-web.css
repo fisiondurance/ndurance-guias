@@ -15,6 +15,10 @@
    linea: en escritorio cada frase cabe entera (Mario, 2026-11-25). «Volver al inicio»,
    tambien centrado. */
 .guia-web .seccion > p:not(.volver):not(.recetas-proximamente) { max-width: none; text-align: center; }
+/* La de la calculadora va plegada en «¿Cómo usar esta calculadora?» (Mario, 2026-12-07): el
+   rotulo y el texto, centrados como las demas entradillas, con una frase por linea. */
+.guia-web .ayuda-plegable > summary { text-align: center; }
+.guia-web .ayuda-plegable-cuerpo p { max-width: none; text-align: center; }
 .guia-web .volver, .guia-web .seccion > .volver { margin: 48px auto 0; text-align: center; }
 .guia-web .volver a { font-weight: 600; font-size: .875rem; color: var(--primario-oscuro); }
 .guia-web .pie { margin-top: 64px; padding-top: 24px; font-size: .875rem; }
@@ -301,11 +305,16 @@
   border: 1px solid var(--filete); border-radius: 50%; background: var(--blanco); object-fit: contain; object-position: center;
 }
 .guia-web .producto figcaption { margin-top: 8px; text-align: center; font-size: .75rem; font-weight: 600; line-height: 1.3; overflow-wrap: break-word; }
-/* Buenos procesados: la caja en amarillo; el guacamole, no (decision del 2026-11-11). */
+/* Buenos procesados: la foto sobre gris como el resto y solo el nombre sobre amarillo (Mario,
+   2026-12-07; antes, toda la caja). El guacamole, sin amarillo (decision del 2026-11-11). */
 .guia-web .categoria[data-categoria="Buenos procesados"] .producto,
 .guia-web .categoria[data-categoria="Buenos procesados"] .producto[data-aparicion="GUIA-0153"] { background: none; }
-.guia-web .categoria[data-categoria="Buenos procesados"] .producto-caja { background: var(--aviso-fondo); }
-.guia-web .categoria[data-categoria="Buenos procesados"] .producto[data-aparicion="GUIA-0153"] .producto-caja { background: var(--gris); }
+.guia-web .categoria[data-categoria="Buenos procesados"] .producto figcaption {
+  padding: 4px 6px; border-radius: 4px; background: var(--aviso-fondo);
+}
+.guia-web .categoria[data-categoria="Buenos procesados"] .producto[data-aparicion="GUIA-0153"] figcaption {
+  padding: 0; background: none;
+}
 @media (max-width: 359px) {
   .guia-web .productos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
