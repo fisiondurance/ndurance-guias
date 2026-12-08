@@ -11,6 +11,7 @@
   const bidon = enNode ? require('./calc-bidon.js') : global.NduranceBidon;
   const gel = enNode ? require('./calc-gel.js') : global.NduranceGel;
   const p = enNode ? require('./presentacion.js') : global.NdurancePresentacion;
+  const comerciales = enNode ? require('./comerciales.js') : global.NduranceComerciales;
 
   // Parametros de cada preparacion y modo, en el orden en que se escriben. El enlace lleva
   // todos, tambien los que coinciden con el valor por defecto: si un dia cambia un valor
@@ -52,6 +53,7 @@
     bidon: Object.freeze({
       modo: textoDe(['cantidad', 'concentracion']), cho: desde(0), conc: concentracion, ml: mayorQue(0),
       n: entero(1), f1: fuente, f2: fuente, ratio, sodio: desde(0), sodioprod: desde(0),
+      producto: (t) => t === '' || comerciales.productoPorId(t) ? t : null,
     }),
     gel: Object.freeze({
       modo: textoDe(['softflask', 'formato']), cho: mayorQue(0), ml: unoDe(p.CAPACIDADES_GEL),
@@ -67,8 +69,9 @@
   /** Estado -> query sin '?': prep, modo y los parametros de ese modo. */
   function aQuery(estado) {
     const datos = estado[estado.prep];
+    const claves = clavesActivas(estado.prep, datos);
     const pares = [['prep', estado.prep], ['modo', datos.modo]]
-      .concat(CLAVES[estado.prep][datos.modo].map((clave) => [clave, datos[clave]]));
+      .concat(claves.map((clave) => [clave, datos[clave]]));
     return pares
       .map(([clave, valor]) => `${clave}=${encodeURIComponent(String(valor)).replace(/%3A/g, ':')}`)
       .join('&');
@@ -104,8 +107,14 @@
    */
   function erroresEstado(prep, datos) {
     const validar = VALIDAR[prep];
-    const claves = ['modo', ...(CLAVES[prep][datos.modo] || [])];
+    const claves = ['modo', ...clavesActivas(prep, datos)];
     return claves.filter((clave) => validar[clave](String(datos[clave])) === null);
+  }
+
+  function clavesActivas(prep, datos) {
+    const claves = CLAVES[prep][datos.modo] || [];
+    if (prep !== 'bidon' || !datos.producto) return claves;
+    return claves.filter((clave) => !['f1', 'f2', 'ratio', 'sodioprod'].includes(clave)).concat(['producto']);
   }
 
   /**

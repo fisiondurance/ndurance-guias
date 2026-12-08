@@ -13,12 +13,13 @@
   const B = global.NduranceBidon;
   const G = global.NduranceGel;
   const P = global.NdurancePresentacion;
+  const C = global.NduranceComerciales;
   const E = global.NduranceEnlace;
   const R = global.NduranceResultado;
   const F = global.NduranceFicha;
 
-  const ICONO_BIDON = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="20.5" y="4" width="7" height="4" rx="1"/><rect x="17" y="8" width="14" height="5" rx="1.5"/><rect x="15" y="13" width="18" height="31" rx="5"/><line x1="15" y1="25" x2="33" y2="25"/></svg>';
-  const ICONO_GEL = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="21" y="4" width="6" height="4" rx="1.5"/><path d="M19.5 8 h9 l-1 6 h-7 z"/><path d="M20 14 C 14 17, 12 24, 12 30 C 12 38, 17 42, 24 42 C 31 42, 36 38, 36 30 C 36 24, 34 17, 28 14 Z"/></svg>';
+  const FOTO_BIDON = '<img src="img/bidon-tarjeta-gris-negro.png" alt="" aria-hidden="true">';
+  const FOTO_GEL = '<img src="img/softflask-tarjeta-azul.png" alt="" aria-hidden="true">';
   const AVISO_ENLACE = 'Algún dato del enlace no era válido: revisa los campos antes de preparar.';
   // Marca de la tarjeta elegida (spec 2026-11-26-controles-guias-web.md): check blanco sobre magenta.
   const MARCA_ELEGIDA = '<span class="calc-prep-marca" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" ' +
@@ -29,6 +30,7 @@
   const AYUDA_GRAMOS = '<p class="calc-ayuda" data-solo-publica hidden>¿No sabes cuántos gramos poner? ' +
     '<a href="#llamada">Cómo saber el tuyo</a></p>';
   const PREFIJO = { bidon: 'cb', gel: 'cg' };
+  const ICONO_COMERCIAL = '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 9 2 11h12l2-11H4Zm4 0 4-6 4 6M9 12v5m6-5v5"/></svg>';
   // Campo semantico de los errores del motor -> control visible.
   const CAMPO_ERROR = {
     capacidad: '#cb-ml', concentracion: '#cb-conc', cho: '#cb-cho', nBidones: '#cb-n',
@@ -36,7 +38,7 @@
   };
   // Lo que el enlace no aceptaria (erroresEstado) -> control visible y mensaje.
   const CAMPO_ESTADO = {
-    bidon: { cho: '#cb-cho', ml: '#cb-ml', n: '#cb-n', ratio: '#cb-ratio', sodio: '#cb-sodio', sodioprod: '#cb-sodioprod' },
+    bidon: { cho: '#cb-cho', ml: '#cb-ml', n: '#cb-n', ratio: '#cb-ratio', sodio: '#cb-sodio', sodioprod: '#cb-sodioprod', producto: '#cb-producto' },
     gel: { cho: '#cg-cho', tomas: '#cg-tomas', ratio: '#cg-ratio', sodioprod: '#cg-sodioprod' },
   };
   const MENSAJE_ESTADO = {
@@ -47,12 +49,13 @@
     ratio: 'Indica partes de CHO 1 y CHO 2 que no sumen cero.',
     sodio: 'El sodio no puede ser negativo.',
     sodioprod: 'El sodio del producto no puede ser negativo.',
+    producto: 'Selecciona un producto comercial válido.',
   };
 
   // ---------- Marcado ----------
 
   const opciones = (pares) => pares.map(([valor, texto]) => `<option value="${valor}">${texto}</option>`).join('');
-  const opcionesFuente = () => opciones(B.FUENTES.map((f) => [f.id, f.nombre]));
+  const opcionesFuente = () => opciones(B.FUENTES.filter((f) => f.id !== 'bebida-polvo').map((f) => [f.id, f.nombre]));
   const opcionesRatio = () => opciones(P.RATIOS.map((r) => [r, P.ETIQUETAS_RATIO[r]]).concat([['custom', 'Personalizado']]));
   const mayuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
   const nota = (texto, id) => `<span class="calc-nota"${id ? ` id="${id}"` : ''}>${texto}</span>`;
@@ -69,10 +72,48 @@
     campo('', `${pre}-rb`, 'Partes CHO 2', numero(`${pre}-rb`, 0, 0.1, 'decimal')) +
     '</div>';
 
+  function campoRatio(pre) {
+    const ayuda = '<details class="calc-ayuda-desplegable calc-ratio-ayuda">' +
+      '<summary aria-label="Ver explicación del ratio de carbohidratos">?</summary>' +
+      '<div class="calc-ayuda-texto calc-ratio-explicacion">' +
+      '<p>El ratio indica la proporción de hidratos que aporta cada carbohidrato.</p>' +
+      '<p>Por ejemplo, un ratio 2:1 reparte 60 g de hidratos en 40 g del primero y 20 g del segundo. La calculadora ajusta los gramos de cada ingrediente que debes pesar.</p>' +
+      '<p>Mantén el ratio indicado en tu pauta.</p></div></details>';
+    const constructor = pre === 'cb' ? campoCasero : campo;
+    return constructor('calc-medio', `${pre}-ratio`, 'Ratio CHO 1 : CHO 2',
+      `<select id="${pre}-ratio">${opcionesRatio()}</select>`, ratioLibre(pre))
+      .replace(/(<label[^>]*>[^<]*<\/label>)/, `<div class="calc-ayuda-cabecera">$1${ayuda}</div>`);
+  }
+
   const sodioProducto = (pre, resumen) =>
     `<details class="calc-avanzado"><summary>${resumen}</summary>` +
     `<input id="${pre}-sodioprod" type="number" min="0" step="10" inputmode="numeric" aria-label="Sodio ya aportado por producto en miligramos">` +
     nota('Sodio que ya aporta el producto elegido, si lo aporta.') + '</details>';
+
+  const ayudaSodio = () => '<details class="calc-ayuda-desplegable calc-sodio-ayuda"><summary aria-label="Ver explicación de los niveles de sodio">?</summary>' +
+    '<div class="calc-ayuda-texto calc-sodio-explicacion">' + P.NIVELES_SODIO.map((s) =>
+      `<p><strong>${s.nombre} · ${s.mg} mg/L</strong>${s.descripcion}.</p>`).join('') +
+    '<p>Personalizado: utiliza la cantidad de tu pauta individual.</p></div></details>';
+
+  function campoSodio(niveles) {
+    return '<div class="calc-campo calc-medio calc-sodio-campo">' +
+      '<div class="calc-ayuda-cabecera calc-sodio-cabecera"><label for="cb-sodio">Sodio de la bebida</label>' + ayudaSodio() + '</div>' +
+      `<select id="cb-sodio">${opciones(niveles)}</select>` +
+      '<input id="cb-sodio-libre" type="number" min="0" step="10" inputmode="numeric" value="600" aria-label="Sodio personalizado en mg/L" hidden>' +
+      nota('', 'cb-sodio-trad') + '<div data-ingredientes-sueltos>' +
+      sodioProducto('cb', 'Sodio ya aportado por producto (opcional)') + '</div></div>';
+  }
+
+  const campoCasero = (...args) => campo(...args).replace('<div class=', '<div data-ingredientes-sueltos class=');
+
+  function selectorComercial() {
+    return campo('calc-comercial', 'cb-producto', 'Producto comercial',
+      `<select id="cb-producto">${opciones(C.PRODUCTOS.map((p) => [p.id, `${p.marca} · ${p.nombre}${p.variante === 'Neutro' ? ' · Neutro' : ''}`]))}</select>`,
+      '<p class="calc-producto-info">La mezcla ya viene preparada: los hidratos y el sodio se calculan según el producto.</p>' +
+      '<p class="calc-nota" id="cb-producto-datos"></p>' +
+      '<button class="calc-comercial-volver" type="button" data-volver-casero>Volver a ingredientes sueltos</button>')
+      .replace('<div class=', '<div id="cb-comercial" hidden class=');
+  }
 
   const cola = (textoBoton) =>
     `<button type="button" class="calc-boton" data-calcular>${textoBoton}</button>` +
@@ -101,13 +142,12 @@
         nota('Porcentaje de CHO respecto al volumen final del bidón.'), 'concentracion') +
       campo('calc-corto', 'cb-ml', 'Capacidad final (ml)', numero('cb-ml', 100, 10)) +
       campo('calc-corto', 'cb-n', 'Bidones a preparar', numero('cb-n', 1, 1)) +
-      campo('calc-medio', 'cb-f1', 'Carbohidrato 1', `<select id="cb-f1">${opcionesFuente()}</select>`) +
-      campo('calc-medio', 'cb-f2', 'Carbohidrato 2', `<select id="cb-f2">${opcionesFuente()}</select>`) +
-      campo('calc-medio', 'cb-ratio', 'Ratio CHO 1 : CHO 2', `<select id="cb-ratio">${opcionesRatio()}</select>`, ratioLibre('cb')) +
-      campo('calc-medio', 'cb-sodio', 'Sodio de la bebida',
-        `<select id="cb-sodio">${opciones(niveles)}</select>` +
-        '<input id="cb-sodio-libre" type="number" min="0" step="10" inputmode="numeric" value="600" aria-label="Sodio personalizado en mg/L" hidden>',
-        nota('', 'cb-sodio-desc') + nota('', 'cb-sodio-trad') + sodioProducto('cb', 'Sodio ya aportado por producto (opcional)')) +
+      campoCasero('calc-medio', 'cb-f1', 'Carbohidrato 1', `<select id="cb-f1">${opcionesFuente()}</select>`) +
+      campoCasero('calc-medio', 'cb-f2', 'Carbohidrato 2', `<select id="cb-f2">${opcionesFuente()}</select>`) +
+      campoRatio('cb') +
+      selectorComercial() + campoSodio(niveles) +
+      '<div class="calc-campo calc-comercial-entrada" data-ingredientes-sueltos><button class="calc-comercial-abrir" type="button" ' +
+      'aria-controls="cb-comercial" aria-expanded="false" data-usar-comercial>' + ICONO_COMERCIAL + 'Usar un producto comercial</button></div>' +
       '</div>' + cola('Calcular bidón') + '</section>';
   }
 
@@ -125,7 +165,7 @@
       campo('calc-corto', 'cg-tomas', 'Tomas por softflask', numero('cg-tomas', 1, 1, 'numeric', P.TOMAS_MAX)) +
       campo('calc-medio', 'cg-f1', 'Carbohidrato 1', `<select id="cg-f1">${opcionesFuente()}</select>`) +
       campo('calc-medio', 'cg-f2', 'Carbohidrato 2', `<select id="cg-f2">${opcionesFuente()}</select>`) +
-      campo('calc-medio', 'cg-ratio', 'Ratio CHO 1 : CHO 2', `<select id="cg-ratio">${opcionesRatio()}</select>`, ratioLibre('cg')) +
+      campoRatio('cg') +
       campo('calc-medio', 'cg-sodio', 'Sodio por toma (mg)',
         `<select id="cg-sodio">${opciones(P.SODIO_GEL.map((mg) => [mg, `${mg} mg`]))}</select>`,
         nota('El total del softflask se calcula multiplicando por las tomas.') +
@@ -135,14 +175,14 @@
 
   function htmlFormulario() {
     // Tarjetas propias, no las baldosas de las guias: guias-web.css las pinta para fondo oscuro.
-    const tarjeta = (prep, icono, texto, descripcion) =>
+    const tarjeta = (prep, foto, texto, descripcion) =>
       `<button type="button" class="calc-prep-opcion" data-prep="${prep}">${MARCA_ELEGIDA}` +
-      `<span class="calc-prep-icono">${icono}</span><span class="calc-prep-nombre">${texto}</span>` +
+      `<span class="calc-prep-foto">${foto}</span><span class="calc-prep-nombre">${texto}</span>` +
       `<span class="calc-prep-desc">${descripcion}</span></button>`;
     return '<p class="calc-pregunta">Empieza eligiendo qué vas a preparar</p>' +
       '<div class="calc-prep" role="group" aria-label="Qué quieres preparar">' +
-      tarjeta('bidon', ICONO_BIDON, 'Bidón', 'Bebida con hidratos y sales.') +
-      tarjeta('gel', ICONO_GEL, 'Gel casero', 'Mezcla concentrada en un softflask.') + '</div>' +
+      tarjeta('bidon', FOTO_BIDON, 'Bidón', 'Bebida con hidratos y sales.') +
+      tarjeta('gel', FOTO_GEL, 'Gel casero', 'Mezcla concentrada en un softflask.') + '</div>' +
       htmlBidon() + htmlGel();
   }
 
@@ -166,6 +206,7 @@
     // Sin pauta en el enlace, la pagina es la version publica: gramos vacios, ayuda y llamada.
     const publica = !E.traePauta(global.location.search);
     let choPrevio = null;
+    let comercial = Boolean(inicial.bidon.producto);
 
     function leer(prep) {
       const pre = PREFIJO[prep];
@@ -189,6 +230,7 @@
           ml: valorNumero($('#cb-ml')),
           n: valorNumero($('#cb-n')),
           sodio: sodioSel === 'custom' ? Number($('#cb-sodio-libre').value) || 0 : Number(sodioSel),
+          producto: comercial ? $('#cb-producto').value : '',
         };
       }
       return {
@@ -211,19 +253,46 @@
       if (prep !== 'bidon') return;
       const sodioSel = $('#cb-sodio').value;
       $('#cb-sodio-libre').hidden = sodioSel !== 'custom';
-      const nivel = P.NIVELES_SODIO.find((s) => String(s.mg) === sodioSel);
-      $('#cb-sodio-desc').textContent = nivel ? nivel.descripcion : 'Elige tu sodio exacto';
       const e = leer('bidon');
       $('#cb-sodio-trad').textContent = P.traduccionSodio(e.sodio, e.ml);
       $('#cb-conc-valor').textContent = `${P.cifra(e.conc, 'concentracion')}%`;
+      const producto = C.productoPorId($('#cb-producto').value);
+      $('#cb-producto-datos').innerHTML = producto
+        ? `${producto.variante}. Por 100 g: ${P.cifra(producto.cho100, 'cho')} g CHO y ${P.cifra(producto.sodio100, 'mg')} mg de sodio. ` +
+          `<a href="${producto.fuente}" target="_blank" rel="noopener">Ficha del fabricante</a>. Comprueba que coincide con la etiqueta de tu envase.`
+        : '';
+    }
+
+    function mostrarIngredientes() {
+      bloques.bidon.querySelectorAll('[data-ingredientes-sueltos]').forEach((el) => { el.hidden = comercial; });
+      $('#cb-comercial').hidden = !comercial;
+      $('[data-usar-comercial]').setAttribute('aria-expanded', String(comercial));
+    }
+
+    function cambiarIngredientes(usarComercial) {
+      comercial = usarComercial;
+      mostrarIngredientes();
+      limpiarErrores();
+      actualizarAyudas('bidon');
+      if (calculado.bidon) calcular('bidon');
+      $(comercial ? '#cb-producto' : '#cb-f1').focus();
     }
 
     function escribir(prep, e) {
       const pre = PREFIJO[prep];
       elegirModo(prep, e.modo);
       $(`#${pre}-cho`).value = e.cho;
-      $(`#${pre}-f1`).value = e.f1;
-      $(`#${pre}-f2`).value = e.f2;
+      ['f1', 'f2'].forEach((clave) => {
+        const control = $(`#${pre}-${clave}`);
+        // Conservar pautas ya compartidas sin ofrecer el polvo genérico en nuevas recetas.
+        if (e[clave] === 'bebida-polvo') {
+          const anterior = new Option(B.fuentePorId('bebida-polvo').nombre, 'bebida-polvo');
+          anterior.disabled = true;
+          anterior.hidden = true;
+          control.add(anterior);
+        }
+        control.value = e[clave];
+      });
       const preset = P.RATIOS.includes(e.ratio);
       const [a, b] = P.partesRatio(e.ratio) || [1, 1];
       $(`#${pre}-ratio`).value = preset ? e.ratio : 'custom';
@@ -233,6 +302,8 @@
       // Con sodio del producto a la vista se entiende por que la sal baja o desaparece.
       $(`#${pre}-sodioprod`).closest('details').open = e.sodioprod > 0;
       if (prep === 'bidon') {
+        if (e.producto) $('#cb-producto').value = e.producto;
+        mostrarIngredientes();
         $('#cb-conc').value = e.conc;
         $('#cb-ml').value = e.ml;
         $('#cb-n').value = e.n;
@@ -289,7 +360,7 @@
         ocultar(prep);
         return null;
       }
-      const r = prep === 'bidon' ? B.calcularBidon(entrada) : G.calcularGel(entrada);
+      const r = prep === 'bidon' ? (e.producto ? C.calcular(e) : B.calcularBidon(entrada)) : G.calcularGel(entrada);
       const resultado = en(prep, '[data-resultado]');
       resultado.innerHTML = prep === 'bidon' ? R.htmlResultadoBidon(r, e, { publica }) : R.htmlResultadoGel(r, e);
       resultado.hidden = false;
@@ -318,7 +389,7 @@
     }
 
     function alCambiar(prep, objetivo) {
-      if (prep === 'bidon' && ['cb-cho', 'cb-ml', 'cb-conc'].includes(objetivo.id)) sugerirRatio();
+      if (prep === 'bidon' && !comercial && ['cb-cho', 'cb-ml', 'cb-conc'].includes(objetivo.id)) sugerirRatio();
       actualizarAyudas(prep);
       if (calculado[prep]) calcular(prep);
     }
@@ -344,20 +415,31 @@
       ventana.document.write(documentoHTML);
       ventana.document.close();
       ventana.focus();
-      // Imprime cuando las fuentes de marca han cargado, para que el PDF no caiga a fuentes
-      // de sistema en red lenta. Guarda contra doble impresion y timeout de reserva.
+      // Esperar a fotos y fuentes antes de imprimir: la ficha comparte el esquema visual.
       let impreso = false;
       const lanzar = () => {
         if (impreso) return;
         impreso = true;
         ventana.print();
       };
-      if (ventana.document.fonts && ventana.document.fonts.ready) {
-        ventana.document.fonts.ready.then(lanzar);
-        setTimeout(lanzar, 1500);
-      } else {
-        setTimeout(lanzar, 150);
-      }
+      const imagenes = Array.from(ventana.document.images || []);
+      const cargas = imagenes.map((img) => img.complete ? Promise.resolve() : new Promise((resolver) => {
+        img.addEventListener('load', resolver, { once: true });
+        img.addEventListener('error', resolver, { once: true });
+      }));
+      const comprobar = () => {
+        if (impreso || ventana.closed) return;
+        if (imagenes.some((img) => !img.complete || !img.naturalWidth)) {
+          en(prep, '[data-estado]').textContent = 'No se han cargado las imágenes de la receta. Espera o vuelve a imprimir.';
+          return;
+        }
+        lanzar();
+      };
+      // Forzar el cálculo de estilos registra las fuentes inline antes de consultar ready.
+      void ventana.document.body.offsetHeight;
+      if (ventana.document.fonts && ventana.document.fonts.ready) cargas.push(ventana.document.fonts.ready);
+      Promise.all(cargas).then(comprobar);
+      setTimeout(comprobar, 8000);
     }
 
     function imprimir(prep) {
@@ -365,7 +447,14 @@
       if (!calculo || (prep === 'gel' && !calculo.r.viable)) return;
       // URL absoluta del logo de la cabecera: vale en la pagina servida y en el autocontenido.
       const logoPagina = raiz.ownerDocument.querySelector('.portada-logo');
-      const opciones = { publica, logo: logoPagina ? logoPagina.src : '' };
+      const fuentes = Array.from(raiz.ownerDocument.styleSheets).flatMap((hoja) => {
+        try {
+          return Array.from(hoja.cssRules).filter((regla) => regla.type === 5).map((regla) =>
+            regla.cssText.replace(/url\(["']?([^"')]+)["']?\)/g, (_, src) =>
+              `url("${new URL(src, hoja.href || global.location.href).href}")`));
+        } catch (_) { return []; } // Una hoja externa puede impedir leer sus reglas; hay respaldo local.
+      }).join('\n');
+      const opciones = { publica, logo: logoPagina ? logoPagina.src : '', baseUrl: global.location.href, fuentes };
       const ficha = prep === 'bidon' ? F.fichaBidon(calculo.r, calculo.e, opciones) : F.fichaGel(calculo.r, calculo.e, opciones);
       abrirImpresion(prep, ficha);
     }
@@ -387,6 +476,9 @@
     }
 
     // ---------- Eventos ----------
+
+    $('[data-usar-comercial]').addEventListener('click', () => cambiarIngredientes(true));
+    $('[data-volver-casero]').addEventListener('click', () => cambiarIngredientes(false));
 
     raiz.querySelectorAll('[data-prep]').forEach((boton) => {
       boton.addEventListener('click', () => elegirPreparacion(boton.dataset.prep));

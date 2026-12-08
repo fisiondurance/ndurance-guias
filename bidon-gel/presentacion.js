@@ -82,6 +82,7 @@
     bidon: Object.freeze({
       modo: 'cantidad', cho: 60, conc: 6, ml: 750, n: 1,
       f1: 'maltodextrina', f2: 'fructosa', ratio: '2:1', sodio: 600, sodioprod: 0,
+      producto: '',
     }),
     gel: Object.freeze({
       modo: 'softflask', cho: 90, ml: 150, formato: 'gel', tomas: 4,

@@ -20,16 +20,24 @@
   const caja = (tipo, rotulo, texto) =>
     `<div class="rc-caja rc-caja-${tipo}"><p class="rc-rotulo">${rotulo}</p><p>${texto}</p></div>`;
 
-  function documentoReceta({ titulo, ingredientes, extraLinea, aviso, pasos, tabla, params, cierre, logo }) {
+  function fuentesReceta(opciones) {
+    if (opciones.fuentes) return opciones.fuentes;
+    return [['Inter', 400, 'Inter-Regular.ttf'], ['Inter', 600, 'Inter-SemiBold.ttf'],
+      ['Archivo Narrow', 600, 'ArchivoNarrow-SemiBold.ttf'], ['Archivo Narrow', 700, 'ArchivoNarrow-Bold.ttf']]
+      .map(([familia, peso, archivo]) => {
+        const src = opciones.baseUrl ? new URL(`fonts/${archivo}`, opciones.baseUrl).href : `fonts/${archivo}`;
+        return `@font-face { font-family: '${familia}'; font-weight: ${peso}; src: url('${src}') format('truetype'); }`;
+      }).join('\n');
+  }
+
+  function documentoReceta({ titulo, ingredientes, extraLinea, aviso, pasos, tabla, params, cierre, logo, fuentes }) {
     return `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <title>${titulo} | FisioNdurance</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
+  ${fuentes}
   /* Brand book 2.2, seccion 6 (documentos A4): franja negra a sangre con el wordmark, titular
      centrado a 28 pt, titulos de seccion a 14 pt, cajas de foco y de aviso con rotulo y pie.
      Filas, pasos y tabla van apretados para que la ficha del gel quepa en una hoja. */
@@ -43,15 +51,33 @@
   .rc-titular { margin: 6mm 0 4pt; font-family: 'Archivo Narrow', system-ui, sans-serif; font-weight: 700; font-size: 28pt; line-height: 1; text-align: center; color: #1F1A1D; }
   .rc-seccion { margin: 0; break-inside: avoid; }
   .rc-seccion h2 { margin: 18pt 0 8pt; padding-bottom: 4px; border-bottom: 1pt solid #B71677; font-family: 'Inter', system-ui, sans-serif; font-weight: 600; font-size: 14pt; text-transform: uppercase; color: #B71677; }
-  .rc-ingredientes { list-style: none; margin: 0; padding: 0; }
-  .rc-ing { display: flex; align-items: baseline; gap: 10px; padding: 5px 0; border-bottom: 1px solid #E5E5E5; }
-  .rc-ing-nombre { flex: 1; font-weight: 600; }
-  .rc-ing-casera { font-size: 9pt; color: #675E63; }
-  .rc-ing-cant { font-family: 'Archivo Narrow', system-ui, sans-serif; font-weight: 700; font-size: 14pt; font-variant-numeric: tabular-nums; color: #1F1A1D; white-space: nowrap; }
+  .rc-receta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7mm; align-items: start; }
+  .rc-receta .rc-seccion { min-width: 0; }
+  .calc-mezcla { display: grid; grid-template-columns: 18mm minmax(0, 1fr); gap: 3mm; align-items: center; margin: 0 0 3mm; }
+  .calc-mezcla-foto { position: relative; width: 100%; aspect-ratio: 887 / 1774; }
+  .calc-mezcla-foto img { display: block; width: 100%; height: auto; }
+  .calc-mezcla-capas { position: absolute; left: 20.4%; width: 59.4%; bottom: 1.5%; height: 26%; display: flex; flex-direction: column-reverse; overflow: hidden; border-radius: 0 0 14% 14%; mix-blend-mode: multiply; }
+  .calc-mezcla-foto-softflask { aspect-ratio: 2 / 3; }
+  .calc-mezcla-foto-softflask .calc-mezcla-capas { left: 30%; width: 40%; bottom: 11%; height: 20%; border-radius: 0 0 20% 20%; }
+  .calc-mezcla-fuente-0 { --mezcla-color: #36834A; }
+  .calc-mezcla-fuente-1 { --mezcla-color: #E69F00; }
+  .calc-mezcla-comercial .calc-mezcla-fuente-0 { --mezcla-color: #B71677; }
+  .calc-mezcla-capa { display: block; flex-shrink: 0; background: var(--mezcla-color); opacity: .8; }
+  .calc-mezcla-ingredientes { min-width: 0; }
+  .calc-ingredientes { list-style: none; padding: 0; margin: 0; }
+  .calc-ingredientes li { display: flex; flex-direction: column; gap: 2pt; padding: 4pt 0 4pt 6pt; border-left: 2pt solid var(--mezcla-color); border-bottom: 1px solid #E5E5E5; }
+  .calc-ingredientes li + li { margin-top: 4pt; }
+  .calc-ing-nombre { font-size: 10pt; font-weight: 600; overflow-wrap: anywhere; }
+  .calc-ing-detalle { display: block; font-size: 8pt; font-weight: 400; color: #675E63; }
+  .calc-ing-gramos { font: 700 17pt/1.1 'Archivo Narrow', system-ui, sans-serif; color: #1F1A1D; white-space: nowrap; }
+  .calc-mezcla-sal-fila .calc-ingredientes li { border-left: none; }
+  .calc-mezcla-salero { display: grid; place-items: center; }
+  .calc-mezcla-salero img { width: 9mm; height: 12mm; object-fit: contain; }
+  .calc-nota, .calc-mezcla-ayuda { margin: 5pt 0 0; font-size: 8pt; line-height: 1.4; color: #675E63; }
   .rc-agua { margin: 8px 0 0; font-size: 10pt; font-weight: 600; color: #1F1A1D; }
   .rc-bascula { margin: 6px 0 0; font-size: 9pt; color: #675E63; }
   .rc-pasos { margin: 0; padding-left: 22px; }
-  .rc-pasos li { margin-bottom: 3px; }
+  .rc-pasos li { margin-bottom: 4pt; font-size: 10pt; line-height: 1.4; }
   .rc-tabla { border-collapse: collapse; width: 100%; }
   .rc-tabla th, .rc-tabla td { border-bottom: 1px solid #E5E5E5; padding: 4px 8px; text-align: left; font-size: 10pt; }
   .rc-tabla th { font-weight: 600; font-size: 11pt; color: #1F1A1D; border-bottom: 1.2pt solid #1F1A1D; }
@@ -71,15 +97,17 @@
   ${franja(logo)}
   <main class="rc-cuerpo">
   <h1 class="rc-titular">${titulo}</h1>
+  <div class="rc-receta">
   <section class="rc-seccion">
     <h2>Ingredientes</h2>
-    <ul class="rc-ingredientes">${ingredientes}</ul>
+    ${ingredientes}
     ${extraLinea || ''}
   </section>
   <section class="rc-seccion">
     <h2>Preparación</h2>
     <ol class="rc-pasos">${pasos}</ol>
   </section>
+  </div>
   ${tabla || ''}
   ${aviso ? caja('aviso', 'Aviso', aviso) : ''}
   ${caja('foco', 'Parámetros', params)}
@@ -90,28 +118,36 @@
 </html>`;
   }
 
-  function ingredientesHTML(filas) {
-    return filas.map((f) =>
-      `<li class="rc-ing"><span class="rc-ing-nombre">${f.nombre}</span>` +
-      (f.casera ? `<span class="rc-ing-casera">${f.casera}</span>` : '') +
-      `<span class="rc-ing-cant">${f.gramos} g</span></li>`).join('');
+  function ingredientesVisuales(filas, nBidones, recipiente, opciones) {
+    const html = res.htmlMezclaIngredientes(filas, nBidones, recipiente);
+    // Una ventana about:blank no debe depender de rutas relativas. El autocontenido
+    // ya aporta data URI, que se conservan para imprimir sin conexión.
+    if (!opciones.baseUrl) return html;
+    return html.replace(/src="([^"]+)"/g, (atributo, src) =>
+      `src="${new URL(src, opciones.baseUrl).href}"`);
   }
 
   const pasosHTML = (pasos) => pasos.map((paso) => `<li>${paso}</li>`).join('');
-  const bascula = (filas) => (filas.length ? `<p class="rc-bascula">${res.BASCULA}</p>` : '');
 
   function fichaBidon(r, e, opciones = {}) {
     const filas = res.ingredientes(r, e);
     return documentoReceta({
       titulo: 'Receta de bidón',
-      ingredientes: ingredientesHTML(filas),
-      extraLinea: `<p class="rc-agua">Agua hasta ${cifra(e.ml, 'ml')} ml.</p>${bascula(filas)}`,
-      aviso: r.aviso ? res.AVISO_CONCENTRADO : '',
+      ingredientes: `<div${r.comercial ? ' class="calc-mezcla-comercial"' : ''}>` +
+        ingredientesVisuales(filas, r.nBidones, 'bidon', opciones) + '</div>',
+      extraLinea: `<p class="rc-agua">Agua hasta ${cifra(e.ml, 'ml')} ml.</p>` +
+        (r.comercial ? `<p class="rc-bascula">${res.resumenComercial(r)}</p>` : ''),
+      aviso: [r.aviso ? res.AVISO_CONCENTRADO : '',
+        r.comercial && r.comercial.exceso > 0 ? `El producto supera el objetivo de sodio en ${cifra(r.comercial.exceso, 'mg')} mg. No añadas sal.` : '',
+      ].filter(Boolean).join(' '),
       pasos: pasosHTML(res.pasosBidon(filas, e.ml)),
       params: `${cifra(r.choTotal, 'cho')} g CHO · ${cifra(r.concentracion, 'concentracion')}% · ` +
-        `${res.NIVEL_TEXTO[r.nivel]} · ratio ${p.textoRatio(e.ratio)} · ${cifra(e.sodio, 'mg')} mg/L sodio`,
+        `${res.NIVEL_TEXTO[r.nivel]} · ` +
+        (r.comercial ? `${r.comercial.producto.marca} ${r.comercial.producto.nombre}` : `ratio ${p.textoRatio(e.ratio)}`) +
+        ` · ${cifra(e.sodio, 'mg')} mg/L sodio`,
       cierre: res.cierreBidon(e.modo, Boolean(opciones.publica)),
       logo: opciones.logo || '',
+      fuentes: fuentesReceta(opciones),
     });
   }
 
@@ -122,8 +158,8 @@
     const filas = res.ingredientes(r, e);
     return documentoReceta({
       titulo: 'Receta de gel casero',
-      ingredientes: ingredientesHTML(filas),
-      extraLinea: `<p class="rc-agua">Softflask de ${cifra(r.capacidad, 'ml')} ml · ${r.formato}.</p>${bascula(filas)}`,
+      ingredientes: ingredientesVisuales(filas, 1, 'gel', opciones),
+      extraLinea: `<p class="rc-agua">Softflask de ${cifra(r.capacidad, 'ml')} ml · ${r.formato}.</p>`,
       aviso: r.avisoBlando ? res.AVISO_DENSO : '',
       pasos: pasosHTML(res.pasosGel(r.capacidad)),
       tabla: '<section class="rc-seccion"><h2>Dosis por toma</h2><table class="rc-tabla">' +
@@ -132,6 +168,7 @@
         `${r.formato} · ${cifra(r.densidad, 'densidad')} g/ml${sodioToma}`,
       cierre: 'Tómalo siempre con agua: el softflask no sustituye la hidratación. Prepáralo el día de uso; sin conservantes no aguanta. Pruébalo en entrenamientos antes de competir.',
       logo: opciones.logo || '',
+      fuentes: fuentesReceta(opciones),
     });
   }
 

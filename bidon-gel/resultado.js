@@ -45,20 +45,23 @@
       tipo, nombre, gramos: cifra(gramos, tipo), casera, extra, tanda: n ? cifra(gramos * n, tipo) : '',
     });
     const filas = [];
-    [[e.f1, resultado.fuenteA.producto], [e.f2, resultado.fuenteB.producto]].forEach(([id, gramos]) => {
+    if (resultado.comercial) {
+      const { producto, gramos } = resultado.comercial;
+      filas.push(fila('fuente', producto.nombre, gramos, '', `${producto.marca} · Mezcla comercial`));
+    } else [[e.f1, resultado.fuenteA.producto], [e.f2, resultado.fuenteB.producto]].forEach(([id, gramos]) => {
       if (!(gramos > 0)) return;
       const fuente = bidon.fuentePorId(id);
       filas.push(fila('fuente', fuente.nombre, gramos, p.medidaFuente(fuente, gramos), ''));
     });
     if (resultado.sodio.sal > 0) {
       const sodio = `${cifra(resultado.sodio.pendiente, 'mg')} mg de sodio`;
-      filas.push(fila('sal', 'Sal', resultado.sodio.sal, p.medidaSal(resultado.sodio.sal), sodio));
+      filas.push(fila('sal', resultado.comercial ? 'Sal adicional' : 'Sal', resultado.sodio.sal, p.medidaSal(resultado.sodio.sal), sodio));
     }
     // Lo que se redondea a 0 no se pesa: ni fila ni "Añade 0 g".
     return filas.filter((f) => f.gramos !== '0');
   }
 
-  function htmlIngredientes(filas, nBidones) {
+  function htmlIngredientes(filas, nBidones, conNota = true) {
     if (!filas.length) return '<p class="calc-vacio">Solo agua: no hay nada que pesar.</p>';
     const items = filas.map((f) => {
       const tanda = f.tanda ? `Para ${nBidones} bidones: ${f.tanda} g` : '';
@@ -67,7 +70,51 @@
         (detalle ? `<span class="calc-ing-detalle">${detalle}</span>` : '') +
         `</span><span class="calc-ing-gramos">${f.gramos} g</span></li>`;
     }).join('');
-    return `<ul class="calc-ingredientes">${items}</ul><p class="calc-nota">${BASCULA}</p>`;
+    return `<ul class="calc-ingredientes">${items}</ul>` +
+      (conNota ? `<p class="calc-nota">${BASCULA}</p>` : '');
+  }
+
+  // Reparto entre fuentes de hidratos: la sal se presenta fuera del bidón.
+  // Proporciones del peso que realmente se pide pesar, no de CHO ni de volumen.
+  // Se lee la cifra de cocina ya redondeada (incluida la coma decimal española).
+  function capasIngredientes(filas) {
+    filas = filas.filter((f) => f.tipo === 'fuente');
+    const pesos = filas.map((f) => Number(f.gramos.replace(/\./g, '').replace(',', '.')));
+    const total = pesos.reduce((suma, peso) => suma + peso, 0);
+    if (!(total > 0) || !Number.isFinite(total)) return [];
+    return filas.map((f, i) => ({
+      fraccion: pesos[i] / total,
+      clase: `calc-mezcla-fuente-${i}`,
+    }));
+  }
+
+  function htmlMezclaIngredientes(filas, nBidones, recipiente = 'bidon') {
+    if (!filas.length) return htmlIngredientes(filas, nBidones);
+    const fuentes = filas.filter((f) => f.tipo === 'fuente');
+    const sal = filas.filter((f) => f.tipo === 'sal');
+    const capas = capasIngredientes(filas);
+    const bandas = capas.map((c) =>
+      `<span class="calc-mezcla-capa ${c.clase}" style="height:${c.fraccion * 100}%"></span>`
+    ).join('');
+    // Las filas conservan su estructura, cifras, detalles y lectura accesible.
+    // Las marcas enlazan visualmente cada fila con su franja, sin duplicar datos.
+    let i = 0;
+    const ingredientesHtml = fuentes.length ? htmlIngredientes(fuentes, nBidones, false).replace(/<li>/g, () =>
+      `<li class="${capas[i++].clase}">`
+    ) : '';
+    const foto = recipiente === 'gel'
+      ? '<img src="img/softflask-base.png" alt="">'
+      : '<img src="img/bidon-base.png" alt="" width="887" height="1774">';
+    const hidratosHtml = fuentes.length ? '<div class="calc-mezcla">' +
+      `<div class="calc-mezcla-foto${recipiente === 'gel' ? ' calc-mezcla-foto-softflask' : ''}" aria-hidden="true">` + foto +
+      `<div class="calc-mezcla-capas">${bandas}</div></div>` +
+      `<div class="calc-mezcla-ingredientes">${ingredientesHtml}</div></div>` : '';
+    const salHtml = sal.length ? '<div class="calc-mezcla calc-mezcla-sal-fila">' +
+      '<div class="calc-mezcla-salero" aria-hidden="true"><img src="img/salero.png" alt=""></div>' +
+      `<div class="calc-mezcla-ingredientes">${htmlIngredientes(sal, nBidones, false)}</div></div>` : '';
+    return '<div class="calc-mezcla-receta">' + hidratosHtml + salHtml +
+      `<p class="calc-nota">${BASCULA}</p>` +
+      (fuentes.length ? '<p class="calc-mezcla-ayuda">Franjas según el peso de los ingredientes con hidratos, no el nivel de llenado. Pesa con báscula.</p>' : '') + '</div>';
   }
 
   const titulo = (texto) => `<h2 class="calc-titulo" tabindex="-1">${texto}</h2>`;
@@ -90,14 +137,10 @@
 
   function pasosGel(capacidad) {
     return [
-      'Añade los hidratos en un vaso o shaker pequeño.',
-      'Añade poca agua templada y remueve.',
-      'Añade sal o electrolitos si corresponde.',
-      'Añade sabor opcional si quieres.',
-      'Pasa la mezcla al softflask.',
-      `Completa con agua hasta ${cifra(capacidad, 'ml')} ml.`,
-      'Agita bien.',
-      'Tómalo siempre con agua.',
+      'Pon un poco de agua en el fondo del softflask.',
+      'Con un embudo, añade directamente al softflask todos los hidratos, la sal indicada en la receta y, si quieres, un saborizante.',
+      `Añade el resto del agua hasta completar ${cifra(capacidad, 'ml')} ml de volumen final.`,
+      'Cierra el softflask y agita bien para mezclarlo todo.',
     ];
   }
 
@@ -109,11 +152,20 @@
       titulo('Tu Bidón'),
       `<p class="calc-resumen"><strong>${cifra(r.choTotal, 'cho')} g de CHO</strong> en ${cifra(e.ml, 'ml')} ml · ` +
         `${cifra(r.concentracion, 'concentracion')} % ${nivel}${bidones}</p>`,
-      htmlIngredientes(filas, r.nBidones),
+      `<div${r.comercial ? ' class="calc-mezcla-comercial"' : ''}>${htmlMezclaIngredientes(filas, r.nBidones)}</div>`,
+      r.comercial ? `<p class="calc-nota calc-sodio-resultado">${resumenComercial(r)}</p>` : '',
+      r.comercial && r.comercial.exceso > 0 ? aviso(
+        `El producto aporta ${cifra(r.comercial.exceso, 'mg')} mg de sodio más que el objetivo seleccionado. No añadas sal.`, true) : '',
       r.aviso ? aviso(AVISO_CONCENTRADO, true) : '',
       lista(pasosBidon(filas, e.ml)),
       cierre(cierreBidon(e.modo, Boolean(opciones.publica))),
     ].join('');
+  }
+
+  function resumenComercial(r) {
+    const c = r.comercial;
+    return `El producto aporta ${cifra(r.choTotal, 'cho')} g de CHO y ${cifra(c.sodioProducto, 'mg')} mg de sodio por bidón. ` +
+      `Sodio final: ${cifra(c.sodioFinal, 'mg')} mg por bidón; objetivo: ${cifra(r.sodio.objetivo, 'mg')} mg.`;
   }
 
   function tablaDatos(cabecera, filas) {
@@ -142,16 +194,13 @@
     const dosis = r.tomas.filas.map((f) => [
       `Toma ${f.toma}`, `${cifra(f.ml, 'ml')} ml`, `${cifra(f.cho, 'cho')} g`, `${cifra(f.choAcumulado, 'cho')} g`,
     ]);
-    const referencia = r.referencia.map((f) => [`${f.ml} ml`, `${cifra(f.cho, 'cho')} g`]);
     return [
       titulo('Tu Gel Casero'),
       resumenGel(r, e),
-      htmlIngredientes(ingredientes(r, e), 1),
+      htmlMezclaIngredientes(ingredientes(r, e), 1, 'gel'),
       r.avisoBlando ? aviso(AVISO_DENSO, true) : '',
       '<h3>Dosis por División del Softflask</h3>',
       tablaDatos(['Toma', 'ml', 'CHO', 'Acumulado'], dosis),
-      '<h3>Referencia Rápida por ml</h3>',
-      tablaDatos(['Volumen', 'CHO'], referencia),
       lista(pasosGel(r.capacidad)),
       cierre(CIERRE_GEL),
     ].join('');
@@ -159,7 +208,7 @@
 
   const api = {
     NIVEL_TEXTO, AVISO_CONCENTRADO, AVISO_DENSO, BASCULA, CIERRE_PUBLICO, ICONO_CIERRE, cierreBidon,
-    ingredientes, pasosBidon, pasosGel, htmlResultadoBidon, htmlResultadoGel,
+    ingredientes, capasIngredientes, htmlMezclaIngredientes, pasosBidon, pasosGel, htmlResultadoBidon, htmlResultadoGel, resumenComercial,
   };
   global.NduranceResultado = api;
   if (enNode) module.exports = api;
