@@ -1025,7 +1025,8 @@ li { margin-bottom: 4px; }
   .calc-boton { width: 100%; }
 }
 
-/* Vista de recetas (guia de alimentos): el paciente marca las que quiere y las envia. */
+/* Vista de recetas (guia de alimentos): el deportista marca las que quiere probar o tener siempre
+   y se las envia a Mario. Spec 2026-12-08-recetas-guia-desde-ezfood. */
 .recetas { margin: 16px 0 8px; }
 .recetas-pestanas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
 .recetas-pestana {
@@ -1040,32 +1041,60 @@ li { margin-bottom: 4px; }
 }
 .recetas-pestana[aria-pressed="true"] { background: var(--primario); border-color: var(--primario); color: var(--blanco); }
 .recetas-pestana:focus-visible { outline: 2px solid var(--primario-tenue); outline-offset: 2px; }
-.recetas-grupo[hidden], .receta[hidden], .recetas-barra[hidden] { display: none; }
+.recetas-grupo[hidden], .recetas-fila[hidden], .receta[hidden], .recetas-barra[hidden] { display: none; }
 /* El titulo del grupo solo hace falta al buscar, cuando se mezclan varios tipos de comida. */
 .recetas-grupo h3 { display: none; }
 .recetas-grupo.buscando h3 { display: block; }
 .recetas-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 0 0 24px; }
+/* Una fila por grupo (Mario, 2026-12-11). En el móvil las tarjetas se deslizan de lado y asoma la
+   siguiente; desde 960 px caben en rejilla. El título, como la subcategoría del catálogo. */
+.recetas-fila { margin: 0 0 24px; }
+.recetas-fila-titulo { margin: 0 0 12px; font: 600 1.125rem/1.3 Inter, sans-serif; color: var(--tinta); }
+.recetas-fila .recetas-lista {
+  grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(75%, 260px);
+  margin: 0; padding-bottom: 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+}
+.recetas-fila .receta { scroll-snap-align: start; }
+@media (min-width: 960px) {
+  .recetas-fila .recetas-lista {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-flow: row; grid-auto-columns: auto;
+    padding-bottom: 0; overflow-x: visible;
+  }
+}
 .receta {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px 10px;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   padding: 12px;
   background: var(--gris);
   border: 2px solid transparent;
   border-radius: 8px;
-  cursor: pointer;
 }
 .receta.elegida { border-color: var(--primario); }
-.receta input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--primario); }
-.receta-foto { grid-column: 1 / -1; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
+.receta-foto { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
 .receta-texto { display: block; min-width: 0; }
 .receta-nombre { display: block; font-weight: 600; line-height: 1.3; }
 .receta-ingredientes { display: block; margin-top: 4px; color: var(--texto-sec); font-size: 0.9rem; line-height: 1.4; }
+.receta-marcas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.receta-marca {
+  flex: 1 1 auto;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  border: 1px solid var(--filete);
+  border-radius: 6px;
+  background: var(--blanco);
+  color: var(--tinta);
+  cursor: pointer;
+}
+.receta-marca[aria-pressed="true"] { background: var(--primario); border-color: var(--primario); color: var(--blanco); }
+.receta-marca:focus-visible { outline: 2px solid var(--primario-tenue); outline-offset: 2px; }
 .recetas-barra {
   position: sticky;
   bottom: 0;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
@@ -1074,8 +1103,18 @@ li { margin-bottom: 4px; }
   border-top: 1px solid var(--filete);
   font-weight: 600;
 }
+.recetas-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.recetas-borrar { font: inherit; font-weight: 600; padding: 10px 12px; border: 0; background: none; color: var(--texto-sec); cursor: pointer; text-decoration: underline; }
 .recetas-enviar { padding: 10px 16px; border-radius: 6px; background: var(--primario); color: var(--blanco); font-weight: 600; text-decoration: none; }
 .recetas-enviar:hover { background: var(--primario-oscuro); color: var(--blanco); }
+/* En el movil la barra va en una fila: se ve «Borrar» y «Enviar a Mario», y el resto del texto
+   queda solo para los lectores de pantalla. */
+@media (max-width: 767px) {
+  .recetas-barra { gap: 4px 8px; padding: 8px 0; }
+  .recetas-acciones { gap: 4px; }
+  .recetas-borrar, .recetas-enviar { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; }
+  .recetas-resto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 
 /* Verduras: miniaturas y ficha de consulta. */
 .verduras-boton {
